@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrices en 3D</title>
+<meta name="claude:search" content="Laboratorio interactivo para estudiar arrays multidimensionales de Java en 3D. Escribes código Java con matrices int[][], double[][] o arrays 3D y ves en tiempo real cómo se rellenan sus celdas como barras y cubos sobre un plano infinito con ejes X, Y y Z, y cómo matrices de vértices y de transformación mueven figuras. Trae una biblioteca de escenarios, ejecución paso a paso, inspector de memoria y figuras que se arrastran con el ratón. Se parece a un depurador visual o a un simulador de álgebra lineal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="css/estilos.css">
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-paso" viewBox="0 0 24 24"><path d="M5 5v14l10-7zM16.5 5h3v14h-3z" fill="currentColor"/></symbol>
+  <symbol id="i-parar" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="currentColor"/></symbol>
+</svg>
+
+<header class="barra">
+  <div class="marca">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M8 30l16 9 16-9-16-9z" fill="#3d7bf0"/>
+      <path d="M8 22l16 9 16-9-16-9z" fill="#17a398"/>
+      <path d="M8 14l16 9 16-9L24 5z" fill="#e4572e"/>
+    </svg>
+    <div>
+      <h1>Matrices en 3D</h1>
+      <p>Laboratorio de arrays multidimensionales en Java</p>
+    </div>
+  </div>
+  <div class="esc">
+    <label for="selEsc">Escenario</label>
+    <select id="selEsc"></select>
+  </div>
+  <div class="ctrl" role="group" aria-label="Ejecución">
+    <button id="bEjecutar" class="prim" type="button" title="Ejecutar desde el principio (Ctrl+Enter)"><svg><use href="#i-play"/></svg>Ejecutar</button>
+    <button id="bPausa" class="ico" type="button" title="Pausar" aria-pressed="false" aria-label="Pausar o continuar"><svg><use href="#i-pausa"/></svg></button>
+    <button id="bPaso" type="button" title="Ejecutar una sola sentencia"><svg><use href="#i-paso"/></svg>Paso</button>
+    <button id="bParar" class="ico" type="button" title="Detener" aria-label="Detener"><svg><use href="#i-parar"/></svg></button>
+    <label class="vel"><span>Velocidad</span><input id="rVel" type="range" min="0" max="8" step="1" value="5"><output id="oVel" for="rVel">60 pasos/s</output></label>
+    <label class="chk"><input id="cDirecto" type="checkbox" checked> En directo</label>
+  </div>
+</header>
+
+<main class="app">
+  <section class="izq" aria-label="Código">
+    <div class="teoria">
+      <h2 id="tTitulo">Matrices en 3D</h2>
+      <p id="tTexto">Cargando…</p>
+    </div>
+    <div class="edcab">
+      <span id="estado" class="estado" role="status">Cargando…</span>
+      <div class="edbtn">
+        <button id="bGuardar" type="button">Guardar</button>
+        <button id="bCopiar" type="button">Copiar</button>
+        <button id="bRestaurar" type="button" disabled>Restaurar</button>
+        <button id="bBorrar" type="button" hidden>Borrar</button>
+      </div>
+    </div>
+    <form id="fGuardar" class="fguardar" hidden>
+      <label for="iNombre">Nombre del escenario</label>
+      <input id="iNombre" type="text" maxlength="60" placeholder="Por ejemplo: Mi tablero de ajedrez">
+      <button type="submit" class="prim">Guardar</button>
+      <button type="button" id="bCancelar">Cancelar</button>
+    </form>
+    <p id="avisoEd" class="aviso" hidden></p>
+    <div id="editor" class="editor"></div>
+  </section>
+
+  <section class="der" aria-label="Escena 3D">
+    <div class="vp" id="vp">
+      <div class="over" id="over"></div>
+      <div class="vistas" role="group" aria-label="Vistas">
+        <button type="button" data-vista="3d" title="Vista en perspectiva">3D</button>
+        <button type="button" data-vista="arriba" title="Desde arriba: plano XZ">Arriba</button>
+        <button type="button" data-vista="frente" title="De frente: plano XY">Frente</button>
+        <button type="button" data-vista="lado" title="De lado: plano ZY">Lado</button>
+        <button type="button" data-vista="centrar" title="Encuadrar todo (F)">Centrar</button>
+      </div>
+      <div class="gizmo" id="gizmo" role="group" aria-label="Manipular figura" hidden>
+        <button type="button" data-modo="translate" aria-pressed="true" title="Mover (W)">Mover</button>
+        <button type="button" data-modo="rotate" aria-pressed="false" title="Rotar (E)">Rotar</button>
+        <button type="button" data-modo="scale" aria-pressed="false" title="Escalar (R)">Escalar</button>
+      </div>
+      <p class="ayuda">Arrastrar: girar · Botón derecho: desplazar · Rueda: zoom · Clic en una figura: seleccionarla</p>
+      <div class="leyenda" aria-hidden="true"><span class="lx">X</span><span class="ly">Y</span><span class="lz">Z</span><span class="ll">leído</span><span class="le">escrito</span></div>
+      <p class="cargando" id="cargando">Cargando el motor 3D…</p>
+    </div>
+
+    <div class="panel">
+      <div class="tabs" role="tablist" aria-label="Paneles">
+        <button role="tab" type="button" data-tab="consola" aria-controls="tConsola" aria-selected="true">Consola</button>
+        <button role="tab" type="button" data-tab="memoria" aria-controls="tMemoria" aria-selected="false" tabindex="-1">Memoria</button>
+        <button role="tab" type="button" data-tab="figura" aria-controls="tFigura" aria-selected="false" tabindex="-1">Figura</button>
+        <button role="tab" type="button" data-tab="ref" aria-controls="tRef" aria-selected="false" tabindex="-1">Referencia</button>
+      </div>
+      <div class="tabc" id="tConsola" role="tabpanel"><pre id="consola" class="consola" aria-live="polite"></pre></div>
+      <div class="tabc mem" id="tMemoria" role="tabpanel" hidden></div>
+      <div class="tabc fig" id="tFigura" role="tabpanel" hidden></div>
+      <div class="tabc ref" id="tRef" role="tabpanel" hidden>
+        <h3>Cómo se lee la escena</h3>
+        <ul>
+          <li><code>m[i][j]</code>: la fila <code>i</code> avanza por el eje <b class="cz">Z</b>, la columna <code>j</code> por el eje <b class="cx">X</b> y el valor es la altura en <b class="cy">Y</b>. Hasta 12 la altura es real; con valores mayores se escala.</li>
+          <li><code>c[k][i][j]</code>: la capa <code>k</code> sube por <b class="cy">Y</b>; el tamaño y el color del cubo indican el valor.</li>
+          <li>Contorno azul: celda leída en el último paso. Contorno naranja: celda escrita. Destello: el valor acaba de cambiar.</li>
+          <li>La línea resaltada en el editor es la que se acaba de ejecutar; la marca del margen, la siguiente.</li>
+        </ul>
+        <h3>Escena: figuras (devuelven un <code>int id</code>)</h3>
+        <dl>
+          <dt>Escena.cubo(x, y, z[, lado])</dt><dd>También esfera(x, y, z[, r]), cono(x, y, z[, r, h]), cilindro(x, y, z[, r, h]), toro(x, y, z[, R, r]) y piramide(x, y, z[, lado]).</dd>
+          <dt>Escena.flecha(x1, y1, z1, x2, y2, z2)</dt><dd>Un vector. Escena.extremo(id, x, y, z) cambia la punta.</dd>
+          <dt>Escena.texto(String, x, y, z)</dt><dd>Un rótulo. Escena.cambiarTexto(id, String) lo actualiza.</dd>
+          <dt>Escena.malla(double[][] v, int[][] caras)</dt><dd>Figura propia: una fila de v por vértice {x, y, z}; una fila de caras por triángulo o cuadrilátero con índices de fila de v. Se redibuja cuando cambias v.</dd>
+          <dt>Escena.puntos(double[][] p) · Escena.linea(double[][] p)</dt><dd>Nube de puntos o polilínea, también enlazadas al array.</dd>
+          <dt>Escena.superficie(double[][] h[, paso])</dt><dd>Superficie con h[i][j] como altura sobre una rejilla centrada.</dd>
+        </dl>
+        <h3>Escena: mover y transformar</h3>
+        <dl>
+          <dt>mover(id, x, y, z) · desplazar(id, dx, dy, dz)</dt><dd>Posición absoluta o relativa.</dd>
+          <dt>rotar(id, rx, ry, rz) · escalar(id, s) · escalar(id, sx, sy, sz)</dt><dd>Ángulos en radianes (usa Math.toRadians).</dd>
+          <dt>matriz(id, double[][] M)</dt><dd>Aplica una matriz 2×2, 3×3 (conserva la posición) o 4×4 completa: v' = M·v.</dd>
+          <dt>posicion(id) → double[] · x(id), y(id), z(id)</dt><dd>Lee la posición, también si la has arrastrado con el ratón.</dd>
+          <dt>color(id, "rojo") · opacidad(id, 0.5) · visible(id, b) · rastro(id, true) · borrar(id) · camara(x, y, z)</dt><dd>Colores: rojo, verde, azul, amarillo, naranja, morado, rosa, cian, turquesa, blanco, negro, gris, marrón, dorado o "#rrggbb".</dd>
+        </dl>
+        <h3>Escena: arrays</h3>
+        <dl>
+          <dt>Escena.ver(array[, x, z])</dt><dd>Dibuja un array de 1, 2 o 3 dimensiones (int, double, boolean, char o String) y lo sigue en tiempo real. Sigue a ese objeto: si luego haces m = otroArray, la escena muestra el antiguo.</dd>
+          <dt>Escena.resaltar(array, i, j) · Escena.marcar(array, i, j) · Escena.desmarcar(array)</dt><dd>Resaltar mueve una flecha dorada; marcar deja una marca fija.</dd>
+        </dl>
+        <h3>Mat y Geo</h3>
+        <dl>
+          <dt>Mat.identidad(n) · multiplicar(A, B) · traspuesta(A) · det(A) · copia(A) · imprimir(A)</dt><dd>Devuelven double[][] nuevas (det devuelve double).</dd>
+          <dt>Mat.rotX(a) · rotY(a) · rotZ(a) · escala(sx, sy, sz) · aplicar(M, puntos)</dt><dd>Matrices 3×3 de transformación; aplicar devuelve los puntos transformados.</dd>
+          <dt>Geo.verticesCubo(lado) · carasCubo() · verticesPiramide(lado) · carasPiramide() · carasRejilla(filas, cols)</dt><dd>Matrices listas para Escena.malla.</dd>
+        </dl>
+        <h3>El Java que entiende</h3>
+        <p>Tipos primitivos, String y arrays de cualquier dimensión (incluidas las irregulares); if, switch, for, for-each, while, do-while, break, continue, try/catch; métodos static con recursión; System.out.println, print y printf (con coma decimal, como Java en un PC en español), Math, Arrays (toString, deepToString, fill, sort, copyOf), System.arraycopy, Integer, Double, Character y Thread.sleep. Las divisiones entre int son enteras y los errores imitan a Java: ArrayIndexOutOfBoundsException, NullPointerException, pérdida de precisión… Sin objetos propios, herencia, listas ni Scanner.</p>
+        <p>Si el programa tiene <code>static void animar(double t)</code> (o <code>animar(double t, double dt)</code>), se llama 60 veces por segundo cuando termina main. Escena, Mat y Geo solo existen en este laboratorio: en IntelliJ quita esas líneas.</p>
+        <h3>Atajos</h3>
+        <p>Ctrl+Enter ejecuta. Con una figura seleccionada: W mover, E rotar, R escalar, Esc soltar. F encuadra la escena. Pasa el ratón por una celda para ver su índice y su valor.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
