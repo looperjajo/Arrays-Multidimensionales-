@@ -40,6 +40,8 @@ body {
   font: 15px/1.5 Archivo, "Segoe UI", system-ui, sans-serif;
   display: grid; grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh; overflow: hidden;
+  /* en móviles con notch (viewport-fit=cover) nada queda debajo de la cámara */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 button, input, select { font: inherit; color: inherit; }
 code, pre, .CodeMirror { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
@@ -142,8 +144,14 @@ button[aria-pressed=true] { background: var(--ink); color: var(--panel); border-
 .vistas { top: 10px; left: 10px; flex-wrap: wrap; max-width: calc(100% - 20px); }
 .gizmo { top: 10px; right: 10px; }
 .vistas button, .gizmo button { min-height: 34px; padding: 0 10px; font-size: 13px; background: transparent; border-color: transparent; }
-.vistas button:hover, .gizmo button:hover:not([aria-pressed=true]) { background: var(--panel2); border-color: var(--line); }
+.vistas button:hover:not([aria-pressed=true]), .gizmo button:hover:not([aria-pressed=true]) { background: var(--panel2); border-color: var(--line); }
+.vistas button[aria-pressed=true], .gizmo button[aria-pressed=true] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
 .ayuda { position: absolute; left: 12px; bottom: 8px; margin: 0; font-size: 12px; color: var(--mute); pointer-events: none; }
+.ayuda .tactil { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .ayuda .raton { display: none; } .ayuda .tactil { display: inline; }
+  button, select, .chk, .vel input { touch-action: manipulation; }   /* sin retraso ni zoom por doble toque */
+}
 .leyenda { position: absolute; right: 12px; bottom: 8px; display: flex; gap: 10px; font: 700 12px/1 Archivo, sans-serif; pointer-events: none; }
 .leyenda span::before { content: ""; display: inline-block; width: 12px; height: 3px; margin-right: 4px; vertical-align: 3px; border-radius: 2px; background: currentColor; }
 .lx { color: #e03c4f; } .ly { color: #2f9a4c; } .lz { color: #3d7bf0; } .ll { color: var(--azul); } .le { color: var(--acc); }
@@ -210,11 +218,16 @@ fieldset label span { font-weight: 700; color: var(--mute); }
 .ref p { margin: 6px 0; max-width: 80ch; }
 .cx { color: #e03c4f; } .cy { color: #2f9a4c; } .cz { color: #3d7bf0; }
 
-/* --------------------------------------------------------- móvil */
+/* ------------------------------------------------------ solo 3D */
+.solo3d .izq { display: none; }
+.solo3d .app { grid-template-columns: minmax(0, 1fr); }
+
+/* --------------------------------------------- móvil en vertical */
 @media (max-width: 980px) {
   body { display: block; height: auto; overflow: auto; }
   .app { display: flex; flex-direction: column; }
   .der { order: 1; grid-template-rows: 58vh 300px; }
+  .solo3d .der { grid-template-rows: 76vh 300px; }
   .izq { order: 2; border-right: 0; border-top: 1px solid var(--line); }
   .editor { flex: none; height: 70vh; }
   .marca { margin-right: 0; width: 100%; }
@@ -222,8 +235,76 @@ fieldset label span { font-weight: 700; color: var(--mute); }
   .leyenda { display: none; }
 }
 @media (max-width: 600px) {
-  .ayuda { display: none; }
-  .vel input { width: 90px; }
+  .barra { gap: 8px 14px; padding-block: 8px; }
+  .marca p, .esc label, .vel span { display: none; }
+  .logo { width: 32px; height: 32px; }
   .ctrl { width: 100%; }
+  #bPaso { width: 40px; padding: 0; font-size: 0; gap: 0; }
+  .vel input { width: 96px; }
+  .ayuda { display: none; }
+  .gizmo { top: auto; bottom: 10px; }
+  .vistas { gap: 1px; }
+  .vistas button { padding: 0 7px; font-size: 12px; }
+}
+
+/* ------------------------------------------- móvil en horizontal
+   Una sola fila de controles; a la izquierda el código con la consola
+   debajo y a la derecha la escena a toda la altura. Sin scroll de página. */
+@media (orientation: landscape) and (max-height: 560px) {
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; overflow: hidden; }
+  .barra { flex-wrap: nowrap; gap: 8px; padding: 6px 10px; }
+  .marca { width: auto; margin-right: 0; }
+  .marca div { display: none; }
+  .logo { width: 30px; height: 30px; }
+  .esc { width: auto; flex: 1 1 150px; }
+  .esc label { display: none; }
+  .esc select { width: 100%; max-width: none; height: 36px; font-size: 14px; }
+  .ctrl { width: auto; flex-wrap: nowrap; gap: 6px; }
+  .ctrl button { min-height: 36px; }
+  #bEjecutar, #bPaso { width: 40px; padding: 0; font-size: 0; gap: 0; }
+  .ctrl button.ico { width: 36px; }
+  .vel { gap: 6px; } .vel span { display: none; }
+  .vel input { width: 78px; }
+  .vel output { min-width: 0; width: 74px; font-size: 12px; }
+  .chk { font-size: 13px; min-height: 36px; white-space: nowrap; }
+
+  .app {
+    display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) minmax(84px, 30%);
+    grid-template-areas: "teo vp" "cab vp" "fg vp" "av vp" "ed vp" "pan vp";
+  }
+  .izq, .der { display: contents; }
+  .teoria { grid-area: teo; } .edcab { grid-area: cab; } .fguardar { grid-area: fg; } .aviso { grid-area: av; }
+  .editor { grid-area: ed; height: auto; }
+  .vp { grid-area: vp; border-left: 1px solid var(--line); }
+  .panel { grid-area: pan; }
+  .teoria, .edcab { background: var(--panel); }
+
+  /* la teoría se pliega en una línea; al tocarla se despliega */
+  .teoria { position: relative; padding: 6px 34px 6px 12px; cursor: pointer; }
+  .teoria::after { content: "▾"; position: absolute; right: 12px; top: 5px; color: var(--mute); }
+  .teoria h2 { margin: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .teoria p { display: none; }
+  .teoria.abierta::after { content: "▴"; }
+  .teoria.abierta h2 { white-space: normal; }
+  .teoria.abierta p { display: block; max-height: 34vh; overflow: auto; margin-top: 4px; font-size: 13px; }
+
+  .edcab { padding: 4px 8px 4px 12px; }
+  .edbtn { flex: none; flex-wrap: nowrap; gap: 4px; }
+  .edbtn button { min-height: 30px; padding: 0 8px; font-size: 12px; }
+  .estado { font-size: 12px; }
+  .editor .CodeMirror { font-size: 13px; }
+  .tabs { padding: 0 6px; }
+  .tabs button { min-height: 32px; padding: 0 10px; font-size: 13px; }
+  .consola { padding: 6px 12px; font-size: 12px; }
+
+  .vistas { top: 6px; left: 6px; padding: 3px; gap: 2px; }
+  .vistas button, .gizmo button { min-height: 32px; padding: 0 8px; font-size: 12px; }
+  .gizmo { top: auto; bottom: 6px; right: 6px; padding: 3px; gap: 2px; }
+  .ayuda, .leyenda { display: none; }
+
+  /* Solo 3D: la escena ocupa también la columna del código */
+  .solo3d .panel { display: none; }
+  .solo3d .vp { grid-column: 1 / -1; grid-row: 1 / -1; border-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .estado.run::before { animation: none; } }

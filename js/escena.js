@@ -122,7 +122,8 @@ export class Mundo {
     this.scene.add(this.user);
 
     this.tc = new TransformControls(this.camera, this.renderer.domElement);
-    this.tc.setSize(0.85);
+    // con el dedo, flechas del gizmo más grandes para poder atinarles
+    this.tc.setSize(matchMedia('(pointer: coarse)').matches ? 1.3 : 0.85);
     this.tc.addEventListener('dragging-changed', ev => { this.orbit.enabled = !ev.value; });
     this.tc.addEventListener('mouseDown', () => {
       const o = this.tc.object;
@@ -337,14 +338,26 @@ export class Mundo {
   // --------------------------------------------------------- eventos
   eventos() {
     const dom = this.renderer.domElement;
-    dom.addEventListener('pointerdown', e => { this.pd = { x: e.clientX, y: e.clientY }; });
+    // Un toque/clic sin apenas movimiento selecciona. Si se pone un segundo dedo
+    // (pellizco para hacer zoom) ya no es un toque.
+    const activos = new Set();
+    dom.addEventListener('pointerdown', e => {
+      activos.add(e.pointerId);
+      this.pd = activos.size === 1 ? { x: e.clientX, y: e.clientY } : null;
+    });
     dom.addEventListener('pointerup', e => {
+      activos.delete(e.pointerId);
       if (!this.pd) return;
       const mov = Math.hypot(e.clientX - this.pd.x, e.clientY - this.pd.y);
       this.pd = null;
-      if (mov < 5 && !this.tc.dragging && this.tc.axis === null && e.button === 0) this.clic(e);
+      const tol = e.pointerType === 'touch' ? 12 : 5;   // el dedo tiembla más que el ratón
+      if (mov < tol && !this.tc.dragging && this.tc.axis === null && e.button === 0) this.clic(e);
     });
-    dom.addEventListener('pointermove', e => { this.raton = e; this.hoverPend = true; });
+    dom.addEventListener('pointercancel', e => { activos.delete(e.pointerId); this.pd = null; });
+    dom.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;   // sin ratón no hay «pasar por encima»
+      this.raton = e; this.hoverPend = true;
+    });
     dom.addEventListener('pointerleave', () => { this.raton = null; this.tip.hidden = true; });
   }
   ndc(e) {

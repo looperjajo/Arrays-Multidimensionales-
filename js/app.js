@@ -474,6 +474,13 @@ function leerTema() {
 
 // ------------------------------------------------------------- inicio
 function iniciar() {
+  // iOS amplía la página al tocar un campo con letra < 16 px (el editor usa 13-14 px).
+  // maximum-scale=1 lo evita, y en iOS el usuario sigue pudiendo hacer zoom con dos dedos.
+  // En Android se deja como está: allí bloquearía el zoom de la página.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+    const vp = document.querySelector('meta[name=viewport]');
+    if (vp && !/maximum-scale/.test(vp.content)) vp.content += ', maximum-scale=1';
+  }
   consola.el = $('consola');
   try {
     mundo = new Mundo($('vp'), $('over'));
@@ -541,6 +548,19 @@ function iniciar() {
     cargarEscenario(ESCENARIOS[0].id);
   });
   for (const b of document.querySelectorAll('[data-vista]')) b.addEventListener('click', () => { centrarEn = 0; autoCam = false; mundo.vista(b.dataset.vista); });
+  // «Solo 3D»: oculta el código para ver la escena en grande (útil en el móvil)
+  $('bAmpliar').addEventListener('click', () => {
+    const on = document.body.classList.toggle('solo3d');
+    $('bAmpliar').setAttribute('aria-pressed', String(on));
+    if (!on) requestAnimationFrame(() => ed.refrescar());   // CodeMirror se re-mide al volver a verse
+  });
+  // En el móvil girado la teoría ocupa una línea: al tocarla se despliega
+  const horizontal = matchMedia('(orientation: landscape) and (max-height: 560px)');
+  const teo = $('teoria');
+  const plegar = () => { if (horizontal.matches) teo.setAttribute('aria-expanded', String(teo.classList.contains('abierta'))); else teo.removeAttribute('aria-expanded'); };
+  teo.addEventListener('click', () => { if (horizontal.matches) { teo.classList.toggle('abierta'); plegar(); } });
+  horizontal.addEventListener('change', () => { plegar(); requestAnimationFrame(() => ed.refrescar()); });
+  plegar();
   for (const b of document.querySelectorAll('[data-modo]')) b.addEventListener('click', () => {
     mundo.modoGizmo(b.dataset.modo);
     for (const x of document.querySelectorAll('[data-modo]')) x.setAttribute('aria-pressed', x === b);

@@ -1,5 +1,7 @@
 # Matrices en 3D
 
+**Ábrelo aquí:** <https://looperjajo.github.io/Arrays-Multidimensionales-/> (ordenador o móvil, en vertical u horizontal)
+
 Laboratorio para estudiar **arrays multidimensionales en Java** viéndolos en 3D.
 Escribes (o eliges) un programa Java y la escena lo dibuja mientras se ejecuta:
 
@@ -23,6 +25,11 @@ Viene con 23 escenarios: desde «declarar y recorrer» hasta la multiplicación 
 | Ver variables y arrays en memoria | pestaña **Memoria** |
 | Editar la matriz 4×4 de una figura | pestaña **Figura** |
 | Lista de métodos disponibles | pestaña **Referencia** |
+| Ver solo la escena, a pantalla completa | botón **Solo 3D** |
+
+**En el móvil:** un dedo gira la cámara, dos dedos hacen zoom y la desplazan, y al tocar una figura
+aparecen abajo los botones *Mover / Rotar / Escalar*. En horizontal la pantalla se reparte en
+código + consola a la izquierda y escena a la derecha; toca el título del escenario para leer la teoría.
 
 El programa admite una clase con `main` o sentencias sueltas (escenario *Lienzo libre*).
 Si declaras `static void animar(double t)`, se llama 60 veces por segundo cuando `main` termina.
@@ -49,13 +56,11 @@ python -m http.server 8000
 
 y abre <http://localhost:8000>. Three.js y CodeMirror se cargan desde CDN, así que hace falta conexión.
 
-## Publicarlo en GitHub Pages
+## Publicación en GitHub Pages
 
-1. Sube la carpeta a un repositorio de GitHub (puede ser la raíz del repo o una subcarpeta).
-2. En el repositorio: **Settings → Pages → Build and deployment → Deploy from a branch**, rama `main`, carpeta `/ (root)`.
-3. En un par de minutos estará en `https://<tu-usuario>.github.io/<repositorio>/` (añade `/VisualizadorMatrices3D/` si está en una subcarpeta).
-
-No necesita compilación: son ficheros estáticos.
+Este repositorio se publica con **Settings → Pages → Deploy from a branch**, rama `main`,
+carpeta `/ (root)`. Cada `git push` a `main` actualiza la web en uno o dos minutos.
+No necesita compilación: son ficheros estáticos (`.nojekyll` evita que GitHub los procese).
 
 ## Estructura
 

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Matrices en 3D</title>
 <meta name="claude:search" content="Laboratorio interactivo para estudiar arrays multidimensionales de Java en 3D. Escribes código Java con matrices int[][], double[][] o arrays 3D y ves en tiempo real cómo se rellenan sus celdas como barras y cubos sobre un plano infinito con ejes X, Y y Z, y cómo matrices de vértices y de transformación mueven figuras. Trae una biblioteca de escenarios, ejecución paso a paso, inspector de memoria y figuras que se arrastran con el ratón. Se parece a un depurador visual o a un simulador de álgebra lineal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,7 +53,7 @@
 
 <main class="app">
   <section class="izq" aria-label="Código">
-    <div class="teoria">
+    <div class="teoria" id="teoria">
       <h2 id="tTitulo">Matrices en 3D</h2>
       <p id="tTexto">Cargando…</p>
     </div>
@@ -85,13 +85,14 @@
         <button type="button" data-vista="frente" title="De frente: plano XY">Frente</button>
         <button type="button" data-vista="lado" title="De lado: plano ZY">Lado</button>
         <button type="button" data-vista="centrar" title="Encuadrar todo (F)">Centrar</button>
+        <button type="button" id="bAmpliar" aria-pressed="false" title="Ocultar el código y ver solo la escena">Solo 3D</button>
       </div>
       <div class="gizmo" id="gizmo" role="group" aria-label="Manipular figura" hidden>
         <button type="button" data-modo="translate" aria-pressed="true" title="Mover (W)">Mover</button>
         <button type="button" data-modo="rotate" aria-pressed="false" title="Rotar (E)">Rotar</button>
         <button type="button" data-modo="scale" aria-pressed="false" title="Escalar (R)">Escalar</button>
       </div>
-      <p class="ayuda">Arrastrar: girar · Botón derecho: desplazar · Rueda: zoom · Clic en una figura: seleccionarla</p>
+      <p class="ayuda"><span class="raton">Arrastrar: girar · Botón derecho: desplazar · Rueda: zoom · Clic en una figura: seleccionarla</span><span class="tactil">Un dedo: girar · Dos dedos: zoom y desplazar · Toca una figura para moverla</span></p>
       <div class="leyenda" aria-hidden="true"><span class="lx">X</span><span class="ly">Y</span><span class="lz">Z</span><span class="ll">leído</span><span class="le">escrito</span></div>
       <p class="cargando" id="cargando">Cargando el motor 3D…</p>
     </div>
